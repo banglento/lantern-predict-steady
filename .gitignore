@@ -1,0 +1,10 @@
+# Secrets — the API key lives in the environment, never in the repo
+.env
+.env.*
+
+node_modules/
+state/
+*.state.json
+*.log
+logs/
+.DS_Store
