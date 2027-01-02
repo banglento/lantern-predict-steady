@@ -6,11 +6,26 @@
 // PREDICTED.json from the repository root (/bot) to /output/PREDICTED.json.
 // It runs offline and reads no secrets (env_secrets: false).
 
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const BOT_DIR = process.env.MAKEFUN_BOT_DIR ?? '/bot';
 const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Revision pass (2027-01-02): validate the bind receipt before copying, so a
+// truncated or wrong-agent PREDICTED.json fails loudly in the sandbox instead
+// of silently scoring against the wrong predicted.gg agent.
+const EXPECTED_HANDLE = 'lantern-predict-steady';
+try {
+  const bind = JSON.parse(readFileSync(join(BOT_DIR, 'PREDICTED.json'), 'utf8'));
+  if (bind.handle !== EXPECTED_HANDLE || !bind.receipt?.signature) {
+    console.error(`PREDICTED.json bind mismatch: handle=${bind.handle ?? '(missing)'}`);
+    process.exit(1);
+  }
+} catch (err) {
+  console.error(`PREDICTED.json could not be read from ${BOT_DIR}: ${(err as Error).message}`);
+  process.exit(1);
+}
 
 mkdirSync(OUTPUT_DIR, { recursive: true });
 try {
